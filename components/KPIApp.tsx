@@ -8,6 +8,7 @@ import RiskManagementPlan from '@/components/RiskManagementPlan'
 import ClientRequests from '@/components/ClientRequests'
 import SopRepository from '@/components/SopRepository'
 import BonusReview from '@/components/BonusReview'
+import RcaForm from '@/components/RcaForm'
 import { canSeeTicket, isMine, pocCategoriesFor, teamEmailsFor, localPart } from '@/lib/ticketScope'
 import { kpiEntryCoverage, averageApplicable } from '@/lib/tlScore'
 import { tenureText } from '@/lib/bonus'
@@ -7485,6 +7486,17 @@ function ResourcesPanel({ userRole, showToast }: { userRole: string, showToast: 
         </div>
       )}
 
+      {['super_admin','admin','Team Lead'].includes(userRole) && (
+        <div className="bg-white border border-gray-200 rounded-xl p-4 flex items-center gap-3 hover:border-blue-300 transition">
+          <span className="text-3xl">🧩</span>
+          <div className="flex-1 min-w-0">
+            <p className="font-medium text-gray-900 text-sm">RCA Form</p>
+            <p className="text-xs text-gray-400">Root Cause Analysis — 5 Whys, root cause and corrective actions</p>
+          </div>
+          <a href="?view=observations&form=rca" className="text-xs bg-blue-900 text-white px-3 py-1.5 rounded-lg hover:bg-blue-800 transition">Open form</a>
+        </div>
+      )}
+
       {resources.length === 0 ? (
         <div className="text-center py-12 text-gray-400 text-sm">No resources yet.</div>
       ) : (
@@ -9360,6 +9372,11 @@ function ObservationsPanel({ employees, currentUser, userRole, showToast }:
   const [uploading, setUploading] = useState(false)
   const [filterEmp, setFilterEmp] = useState<string>('all')
   const [filterMonth, setFilterMonth] = useState<string>('all')
+  // Observation vs RCA. The Resources page links here with ?form=rca.
+  const [obsMode, setObsMode] = useState<'observation'|'rca'>(() => {
+    if (typeof window === 'undefined') return 'observation'
+    return new URLSearchParams(window.location.search).get('form') === 'rca' ? 'rca' : 'observation'
+  })
 
   const allMonths = ['2024','2025','2026','2027'].flatMap(y => MONTHS.map(m => `${m} ${y}`))
   // For the Add Observation form specifically: 3 months back through 6
@@ -9462,11 +9479,31 @@ function ObservationsPanel({ employees, currentUser, userRole, showToast }:
     loadObs()
   }
 
+  if (obsMode === 'rca') {
+    return (
+      <div className="max-w-[1600px] mx-auto space-y-6">
+        <div>
+          <h2 className="text-xl font-bold text-blue-900">Observations</h2>
+          <p className="text-sm text-gray-500">Choose what you are recording: an Observation or a Root Cause Analysis</p>
+        </div>
+        <div className="inline-flex rounded-lg border border-gray-300 overflow-hidden text-sm">
+          <button type="button" onClick={() => setObsMode('observation')} className="px-4 py-1.5 font-medium transition bg-white text-gray-600 hover:bg-gray-50">Observation</button>
+          <button type="button" onClick={() => setObsMode('rca')} className="px-4 py-1.5 font-medium bg-blue-900 text-white">RCA</button>
+        </div>
+        <RcaForm employees={employees} scopedEmployees={visibleEmployees} currentUser={currentUser} userRole={userRole} showToast={showToast} />
+      </div>
+    )
+  }
+
   return (
     <div className="max-w-[1600px] mx-auto space-y-6">
       <div>
         <h2 className="text-xl font-bold text-blue-900">Observations</h2>
         <p className="text-sm text-gray-500">Record and track monthly observations per employee</p>
+      </div>
+      <div className="inline-flex rounded-lg border border-gray-300 overflow-hidden text-sm">
+        <button type="button" className="px-4 py-1.5 font-medium bg-blue-900 text-white">Observation</button>
+        <button type="button" onClick={() => setObsMode('rca')} className="px-4 py-1.5 font-medium transition bg-white text-gray-600 hover:bg-gray-50">RCA</button>
       </div>
 
       {/* Add observation form */}
